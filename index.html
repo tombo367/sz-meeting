@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SZ meeting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js"></script>
+<style>
+:root {
+  --paper: #fbf8f1;
+  --rule: #dfe7ef;
+  --ink: #22283a;
+  --pen: #2457b8;
+  --red: #c4372b;
+  --teal: #0e3b43;
+  --green: #3f7d4e;
+  --hl: rgba(255, 214, 0, 0.55);
+  --card: #ffffff;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: #e9e4d8;
+  color: var(--ink);
+  font-family: "Patrick Hand", "Comic Sans MS", cursive;
+  overflow: hidden;
+}
+#deck {
+  position: absolute;
+  width: 1600px;
+  height: 900px;
+  left: 50%;
+  top: 50%;
+  transform-origin: center center;
+}
+.slide {
+  position: absolute;
+  inset: 0;
+  padding: 56px 80px 60px 110px;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(90deg, transparent 78px, rgba(196,55,43,.35) 78px, rgba(196,55,43,.35) 80px, transparent 80px),
+    repeating-linear-gradient(0deg, transparent 0 35px, var(--rule) 35px 36px);
+  box-shadow: 0 10px 40px rgba(0,0,0,.18);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .35s ease;
+  display: flex;
+  flex-direction: column;
+}
+.slide.active { opacity: 1; pointer-events: auto; }
+h1, h2 {
+  font-family: "Caveat", cursive;
+  font-weight: 700;
+  color: var(--teal);
+  margin: 0 0 22px 0;
+  line-height: 1.05;
+}
+h2 { font-size: 68px; align-self: flex-start; }
+h1 { font-size: 104px; }
+p, li { font-size: 31px; line-height: 1.32; }
+ul { margin: 0; padding-left: 34px; }
+li { margin-bottom: 12px; }
+li::marker { color: var(--red); }
+.small { font-size: 25px; }
+.note {
+  font-family: "Caveat", cursive;
+  font-size: 34px;
+  color: var(--red);
+  line-height: 1.1;
+}
+.pen { color: var(--pen); }
+.red { color: var(--red); }
+.body { flex: 1; min-height: 0; display: flex; gap: 40px; align-items: center; }
+.body.col { flex-direction: column; align-items: stretch; justify-content: center; gap: 22px; }
+.text { flex: 1; }
+.fig {
+  background: var(--card);
+  padding: 10px;
+  border-radius: 3px;
+  box-shadow: 0 2px 10px rgba(0,0,0,.13);
+  display: inline-block;
+  line-height: 0;
+}
+.fig img { display: block; max-width: 100%; height: auto; }
+.cap {
+  font-size: 23px;
+  line-height: 1.25;
+  color: #4a5268;
+  margin-top: 8px;
+  text-align: center;
+}
+.centre { text-align: center; }
+.row { display: flex; gap: 36px; align-items: center; justify-content: center; }
+[data-sk] { position: relative; }
+.sk-svg { position: absolute; pointer-events: none; overflow: visible; }
+[data-sk="hl"] .sk-svg { z-index: -1; }
+[data-sk="hl"] { z-index: 0; isolation: isolate; }
+.box { padding: 18px 26px; }
+.eq { font-size: 30px; padding: 8px 18px; }
+.katex { font-size: 1.05em; }
+.footer {
+  position: absolute;
+  bottom: 18px;
+  left: 110px;
+  right: 80px;
+  display: flex;
+  justify-content: space-between;
+  font-family: "Caveat", cursive;
+  font-size: 26px;
+  color: #8a8f9c;
+}
+.flow { display: flex; align-items: center; justify-content: center; gap: 0; flex-wrap: nowrap; }
+.node {
+  width: 270px;
+  min-height: 170px;
+  padding: 18px 20px;
+  font-size: 27px;
+  line-height: 1.25;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.node b { font-family: "Caveat", cursive; font-size: 36px; color: var(--teal); }
+.arrow { display: inline-block; width: 70px; height: 40px; flex: none; }
+.title-wrap { flex: 1; display: flex; align-items: center; gap: 30px; }
+.tape {
+  position: absolute;
+  width: 120px;
+  height: 34px;
+  background: rgba(240, 225, 160, .75);
+  box-shadow: 0 1px 3px rgba(0,0,0,.1);
+}
+#nav-hint {
+  position: fixed;
+  bottom: 10px;
+  right: 14px;
+  font-family: "Caveat", cursive;
+  font-size: 20px;
+  color: #6c7080;
+  opacity: .8;
+}
+@media print {
+  body { overflow: visible; background: none; }
+  #deck { position: static; transform: none !important; width: auto; height: auto; }
+  .slide { position: relative; opacity: 1; width: 1600px; height: 900px; page-break-after: always; box-shadow: none; }
+  #nav-hint { display: none; }
+}
+</style>
+</head>
+<body>
+<div id="deck">
+
+<!-- 1 -->
+<section class="slide">
+  <div class="title-wrap">
+    <div style="flex: 1.1">
+      <h1>Confirming SZ clusters with Legacy Survey photometry</h1>
+      <p style="font-size: 38px; margin: 10px 0 0 0;">Red sequences, matched filters and a likelihood for the galaxies</p>
+      <p style="font-size: 32px; margin-top: 46px;"><span data-sk="ul">Tom Borrett</span> &middot; University of Cambridge</p>
+      <p class="note" style="font-size: 40px; margin-top: 8px;">SZ meeting, 8 December 2026</p>
+    </div>
+    <svg id="title-sketch" width="620" height="460" style="flex: none"></svg>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <h2 data-sk="ul">Why confirm SZ candidates optically?</h2>
+  <div class="body">
+    <div class="text">
+      <ul>
+        <li>The tSZ selects on the ICM, so it is close to mass-limited and nearly independent of redshift</li>
+        <li>At low S/N many candidates are noise. ACT DR5 simulations give a false fraction of <span data-sk="hl">0.34 at S/N &gt; 4</span> but 0.03 at S/N &gt; 5</li>
+        <li>Every cluster needs a redshift, and the SZ signal gives none</li>
+        <li>SO is forecast to find <span data-sk="hl">~33,000 clusters</span> at S/N &gt; 5, so the confirmation has to be automatic and its errors understood</li>
+      </ul>
+    </div>
+    <div style="flex: none; width: 720px;">
+      <div class="fig"><img src="figures/act_j1127.png" alt="ACT-CL J1127.0+1707 in the tSZ and in Legacy Survey imaging"></div>
+      <div class="cap">ACT-CL J1127.0+1707: the Compton-<i>y</i> map and the Legacy Survey image of the same field</div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <h2 data-sk="ul">The plan</h2>
+  <div class="body col">
+    <div class="flow">
+      <div class="node" data-sk="box"><b>DR11 photometry</b>g, r, i, z, W1, W2 within 0.5&deg; of each cluster</div>
+      <span class="arrow" data-sk="arrow"></span>
+      <div class="node" data-sk="box"><b>Red sequence</b>calibrated on spec-z redMaPPer, SPT and MCXC clusters</div>
+      <span class="arrow" data-sk="arrow"></span>
+      <div class="node" data-sk="box"><b>&lambda;(z)</b>along each ACT DR5 line of sight, as in MCMF</div>
+      <span class="arrow" data-sk="arrow"></span>
+      <div class="node" data-sk="box"><b>Redshift</b>from templates (MCMF) or from a likelihood for the galaxies</div>
+    </div>
+    <p class="note centre" style="margin-top: 40px;">never calibrate on MCMF clusters &mdash; they are what we compare against</p>
+    <p class="centre small" style="margin-top: 10px;">Applied to the 5878 MCMF-confirmed ACT DR5 clusters (Klein et al. 2024)</p>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <h2 data-sk="ul">The MCMF richness</h2>
+  <div class="body">
+    <div class="text">
+      <div class="eq" data-sk="box">
+        $$\lambda(z) = \frac{C_{\rm cmp} A_{\rm total}}{A_{\rm cl}} \left[\sum_{i\in W} w_i q_i - \frac{A_{\rm cl}}{A_{\rm bkg}}\sum_{j\in W_{\rm bkg}} w_j \right]$$
+      </div>
+      <ul style="margin-top: 26px;">
+        <li>$w_i$: how well galaxy $i$ matches the red sequence at trial redshift $z$, in $g-r$, $r-z$ and $z-W1$</li>
+        <li>$q_i$: projected NFW radial weight inside $\theta_{500}(z)$</li>
+        <li>Field from the annulus $\theta_{500}$ to $0.5^\circ$, masks from the DR11 randoms</li>
+        <li>$C_{\rm cmp}$ corrects for depth with a Schechter function</li>
+      </ul>
+    </div>
+    <div style="flex: none; width: 470px;" class="centre">
+      <div class="fig"><img src="figures/field.png" alt="Galaxies around a calibration cluster with the aperture and annulus marked"></div>
+      <div class="cap">Galaxies with $-3 \le m_z - m_z^* &lt; 2$ around a redMaPPer cluster; aperture solid, annulus dashed</div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <h2 data-sk="ul">Finding the red sequence statistically</h2>
+  <div class="body">
+    <div style="flex: none; width: 640px;">
+      <div class="fig"><img src="figures/single_cluster_histograms.png" alt="Cluster, scaled background and difference histograms for one cluster"></div>
+      <div class="cap">One cluster: aperture, scaled annulus and their difference</div>
+    </div>
+    <div class="text">
+      <p>Bin colour against $m_z - m_z^*$, then subtract the scaled annulus in each bin,</p>
+      <div class="eq" data-sk="box" style="margin: 6px 0 18px 0;">$$N_{ij} = N_{ij,\rm cl} - \frac{A_{\rm cl}}{A_{\rm bkg}} N_{ij,\rm bkg}$$</div>
+      <p>and stack clusters at similar redshift.</p>
+      <div class="fig" style="margin-top: 8px;"><img src="figures/stacked_histograms.png" alt="Stacked background-subtracted histograms"></div>
+      <div class="cap">Stacked over the redshift bin of the cluster on the left</div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <h2 data-sk="ul">Fitting the ridge</h2>
+  <div class="body">
+    <div style="flex: none; width: 820px;">
+      <div class="fig"><img src="figures/binning_models.png" alt="Red-sequence parameters against redshift for three binning schemes"></div>
+    </div>
+    <div class="text">
+      <ul>
+        <li>Linear ridge $\langle c\rangle = a(z) + b(z)\,(m - m^*)$ with Gaussian width $\sigma(z)$, fitted to the binned counts</li>
+        <li>5, 10 or 20 clusters per redshift bin, with penalised splines through the bins</li>
+        <li>$g-r$ is held fixed above $z = 0.6$, where $g$ runs out of depth</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <h2 data-sk="ul">A joint three-colour fit</h2>
+  <div class="body">
+    <div class="text">
+      <p>With 40 bins per colour a joint fit has $40^3$ bins and ~1000 galaxies, so instead treat the galaxies as a Poisson point process:</p>
+      <div class="eq" data-sk="box" style="margin: 8px 0 16px 0; font-size: 26px;">
+        $$\lambda_j(\mathbf{c}) = A_j\,\mathcal{N}\big(\mathbf{c}\,\big|\,\langle\mathbf{c}\rangle,\ \boldsymbol{\Sigma}+\mathbf{E}_k\big) + B_j(\mathbf{c})$$
+        $$\ln\mathcal{L} = \sum_j\Big[\sum_{k\in j}\ln\lambda_j(\mathbf{c}_k) - A_j - \!\int\! B_j\Big]$$
+      </div>
+      <ul class="small">
+        <li>$\mathbf{E}_k$ carries the correlated photometric errors (shared bands)</li>
+        <li>$B_j$ is a KDE of the annulus; below $z = 0.2$ a global background instead</li>
+        <li>Gives the colour correlations $\rho(z)$ that the separate fits can't</li>
+      </ul>
+    </div>
+    <div style="flex: none; width: 700px;">
+      <div class="fig"><img src="figures/joint_models.png" alt="Joint fit compared with separate binned fits"></div>
+      <div class="cap">Joint fit (orange) against the separate binned fits (blue), 20 clusters per bin</div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <h2 data-sk="ul">Richness as a matched filter</h2>
+  <div class="body">
+    <div class="text">
+      <p>If the counts in each cell have mean $b_k + s_0 s_k$, the Poisson likelihood for the amplitude, linearised for a dominant field, gives</p>
+      <div class="eq" data-sk="box" style="margin: 8px 0 18px 0;">$$\hat s_0 \simeq \frac{\sum_k (s_k/b_k)(N_k-b_k)}{\sum_k s_k^2/b_k}$$</div>
+      <ul>
+        <li>A background-subtracted count weighted by $s/b$, which has the smallest variance</li>
+        <li>MCMF weights by $w_i q_i$ instead. Still unbiased, but it gives up some S/N, and $q \propto R\,\Sigma$ vanishes at the centre</li>
+        <li>Campbell's theorem gives the mean, variance and covariance of $\lambda(z)$ in closed form</li>
+      </ul>
+    </div>
+    <div style="flex: none; width: 520px;">
+      <div class="note" style="margin-bottom: 10px;">variance of $\lambda$:</div>
+      <div class="eq" data-sk="box" style="font-size: 25px;">
+        $$\mathcal{K}^2\Big[\sum_W w_i^2 q_i^2 + \alpha^2 \!\sum_{W_{\rm bkg}}\! w_j^2\Big]$$
+      </div>
+      <p class="small" style="margin-top: 16px;">Klein et al. (2019, eq. 9) use $w$ rather than $w^2$, which only agrees when the weights are 0 or 1.</p>
+      <p class="small">Neighbouring trial redshifts see the same galaxies, so points along $\lambda(z)$ are <span data-sk="ul">strongly correlated</span>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <h2 data-sk="ul">Why the peak isn't at the cluster redshift</h2>
+  <div class="body">
+    <div class="text">
+      <p>For a cluster with $D$ members at $z_{\rm cl}$,</p>
+      <div class="eq" data-sk="box" style="margin: 8px 0 18px 0; font-size: 27px;">$$\mathbb{E}[\lambda(z)\,|\,z_{\rm cl}] = D\,R(z_{\rm cl},z)$$</div>
+      <p>the filter for trial redshift $z$ applied to members at $z_{\rm cl}$. Nothing makes this peak at $z = z_{\rm cl}$, which is why MCMF fits stacked templates.</p>
+      <p>The prediction gives a likelihood for the whole curve, $\boldsymbol\lambda \sim \mathcal{N}(D\,\mathbf{R}(z_{\rm cl}), \mathsf{C})$: a template fit with a calculated template and the right covariance.</p>
+    </div>
+    <div style="flex: none; width: 560px;">
+      <svg id="peak-sketch" width="560" height="440"></svg>
+    </div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <h2 data-sk="ul">Checking it on a toy model</h2>
+  <div class="body col">
+    <div class="centre"><div class="fig" style="width: 1080px;"><img src="figures/single_realisation.png" alt="Lambda of z for one toy cluster against the prediction"></div></div>
+    <div class="centre"><div class="fig" style="width: 1240px;"><img src="figures/mocks_vs_expected.png" alt="200 mocks against the prediction"></div></div>
+    <p class="small centre" style="margin: 0;">Toy cluster at $z_{\rm cl}=0.3$ with 100 members in a uniform field. The mean matches; the peak sits <span data-sk="hl">0.010 high</span> with scatter 0.017. The predicted $\sigma_\lambda$ is ~15% too large near the peak, which I haven't tracked down yet.</p>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <h2 data-sk="ul">On the ACT DR5 clusters: templates</h2>
+  <div class="body">
+    <div style="flex: none; width: 560px;">
+      <div class="fig"><img src="figures/richness_templates.png" alt="Normalised lambda of z of calibration clusters with templates"></div>
+      <div class="cap">Calibration clusters normalised at $z_{\rm spec}$, with the stacked template</div>
+    </div>
+    <div style="flex: none; width: 480px;">
+      <div class="fig"><img src="figures/z_rec_vs_z_mcmf.png" alt="Template-fit redshift against MCMF redshift"></div>
+      <div class="cap">Template redshift against MCMF; spectroscopic in blue</div>
+    </div>
+    <div class="text">
+      <p class="small">The curves are asymmetric and often rise above one away from $z_{\rm spec}$, as $R(z_{\rm cl}, z)$ says they should.</p>
+      <p class="small">Tight to $z \approx 0.9$. Most outliers are a second structure along the line of sight.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <h2 data-sk="ul">Redshift errors and richness</h2>
+  <div class="body">
+    <div style="flex: none; width: 640px;">
+      <div class="fig"><img src="figures/z_rec_scatter.png" alt="Redshift residuals scaled by root lambda"></div>
+      <div class="cap">Residuals of the spectroscopic clusters scaled by $\sqrt\lambda$, with $\sigma_z = f(z)/\sqrt\lambda$</div>
+    </div>
+    <div style="flex: none; width: 450px;">
+      <div class="fig"><img src="figures/richness_rec_vs_mcmf.png" alt="Recovered richness against MCMF richness"></div>
+      <div class="cap">Our $\lambda$ against MCMF's</div>
+    </div>
+    <div class="text">
+      <p class="small">$r = 0.71$ over 5878 clusters.</p>
+      <p class="small">Not expected to be one-to-one, since the photometry, bands and colour models all differ.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <h2 data-sk="ul">Going back a step: a likelihood for the galaxies</h2>
+  <div class="body col">
+    <div class="row" style="align-items: flex-start;">
+      <div class="eq" data-sk="box" style="font-size: 27px;">
+        $$\ln p(G\,|\,z_{\rm cl},A) = \sum_{i}\ln\Big[A\,P_{\rm rad}(\hat{\mathbf n}_i\,|\,z_{\rm cl})\,P_{\rm col}(\mathbf D_i\,|\,z_{\rm cl}) + b(\hat{\mathbf n}_i,\mathbf D_i)\Big] - A f_W(z_{\rm cl})$$
+      </div>
+    </div>
+    <div class="row" style="gap: 60px; align-items: flex-start;">
+      <ul style="flex: 1;">
+        <li>Its derivative at $A = 0$ is the $s/b$ filter with infinitesimal cells, so <span data-sk="hl">the matched filter is the zero-signal limit</span></li>
+        <li>No templates: each galaxy is compared with the model at the redshift being tested</li>
+      </ul>
+      <ul style="flex: 1;">
+        <li>Can marginalise over the red-sequence model and an empirical field</li>
+        <li>Clean toy cluster: $z_{\rm cl} = 0.307 \pm 0.009$ from $\lambda(z)$, $0.300^{+0.003}_{-0.005}$ from the galaxies</li>
+      </ul>
+    </div>
+    <div class="centre"><div class="fig" style="width: 1180px;"><img src="figures/fit_clean.png" alt="Posteriors from the lambda likelihood and the galaxy likelihood"></div></div>
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <h2 data-sk="ul">A Bayesian model for real clusters</h2>
+  <div class="body">
+    <div class="text">
+      <div class="eq" data-sk="box" style="font-size: 24px;">
+        $$\rho(\mathbf x) = A\,u_\Omega(\hat{\mathbf n}\,|\,z_{\rm cl},M_{500},c)\big[f_{\rm red}\,p_{\rm RS}(\mathbf c\,|\,m,z_{\rm cl},\psi) + (1-f_{\rm red})\,b(\mathbf c\,|\,m)\big] + n_b\,b(\mathbf c\,|\,m)$$
+      </div>
+      <ul class="small" style="margin-top: 22px;">
+        <li>Projected NFW with free mass and concentration</li>
+        <li>A fraction $f_{\rm red}$ on the calibrated red sequence, with free offsets $\psi$ in intercept, slope and width</li>
+        <li>Other members share the field's colours; field KDE from $3\theta_{500}$ to $0.5^\circ$</li>
+        <li>Sampled with emcee within $\pm 0.15$ of the $\lambda(z)$ peak</li>
+      </ul>
+    </div>
+    <div style="flex: none; width: 640px;">
+      <svg id="pgm" width="640" height="560"></svg>
+    </div>
+  </div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <h2 data-sk="ul">One cluster: ACT-CL J0153.8+1549</h2>
+  <div class="body col">
+    <div class="centre"><div class="fig" style="width: 1300px;"><img src="figures/j0153_members.png" alt="Colour-magnitude diagrams and radial profiles of members and field"></div></div>
+    <div class="row">
+      <div class="fig" style="width: 470px;"><img src="figures/j0153_pz.png" alt="Redshift posterior for J0153.8+1549"></div>
+      <div class="text" style="flex: none; width: 640px;">
+        <p class="small">Galaxies coloured by red-sequence membership probability, and the surface density of red members, other members and field.</p>
+        <p class="small">The redshift posterior broadens when the nuisance parameters are freed (histogram) rather than fixed (grey).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <h2 data-sk="ul">50 ACT DR5 clusters with spectroscopic redshifts</h2>
+  <div class="body">
+    <div style="flex: none; width: 880px;">
+      <div class="fig"><img src="figures/redshift_recovery.png" alt="Recovered redshift against spectroscopic redshift"></div>
+      <div class="cap">Hierarchical fit (blue) and template fit (orange), $0.3 &lt; z &lt; 0.9$</div>
+    </div>
+    <div class="text">
+      <table style="font-size: 28px; border-collapse: collapse; margin-bottom: 24px;">
+        <tr><td></td><td style="padding: 4px 18px;">median $\Delta z/(1+z)$</td><td style="padding: 4px 18px;">NMAD</td></tr>
+        <tr><td>templates</td><td class="centre">$-0.0049$</td><td class="centre">0.0089</td></tr>
+        <tr><td>likelihood</td><td class="centre"><span data-sk="circle">$-0.0009$</span></td><td class="centre">0.0101</td></tr>
+      </table>
+      <p class="small">The likelihood removes most of the bias. The scatter is about the same, and with 50 clusters the difference isn't significant.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <h2 data-sk="ul">In progress: member densities beyond a Gaussian</h2>
+  <div class="body">
+    <div style="flex: none; width: 660px;">
+      <div class="fig"><img src="figures/density_richness.png" alt="Peak redshift and richness from three member densities"></div>
+      <div class="cap">Peak redshift and $\lambda(z_{\rm spec})$ from the pipeline, a joint Gaussian and a normalising flow</div>
+    </div>
+    <div style="flex: none; width: 640px;">
+      <div class="fig"><img src="figures/flow_high_z_curves.png" alt="Lambda of z for the worst flow outliers"></div>
+      <div class="cap">$\lambda(z)$ of the worst flow outliers</div>
+    </div>
+    <div class="text">
+      <p class="small">The joint Gaussian gives the smallest scatter in $\lambda$ at fixed mass (0.65 against 0.75).</p>
+      <p class="small">The flow picks up spurious signal at high $z$, so its outlier fraction rises from 0.11 to 0.28.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <h2 data-sk="ul">Summary</h2>
+  <div class="body">
+    <div class="text">
+      <ul>
+        <li>The MCMF richness is a matched filter on a Poisson process. Its mean, variance and covariance follow in closed form, and its weights are sensible but not optimal</li>
+        <li>The expected $\lambda(z)$ doesn't peak at $z_{\rm cl}$, which is what the MCMF templates correct for</li>
+        <li>A likelihood for the galaxies has the filter as its zero-signal limit and needs no templates</li>
+        <li>On 50 ACT DR5 clusters it cuts the redshift bias from $-0.005$ to $-0.001$ with similar scatter</li>
+      </ul>
+    </div>
+    <div style="flex: none; width: 480px;">
+      <div class="box" data-sk="box">
+        <p class="note" style="font-size: 44px; margin: 0 0 10px 0;">Next</p>
+        <ul class="small">
+          <li>Find the 15% excess in the predicted variance</li>
+          <li>Run the hierarchical fit on the full ACT DR5 sample</li>
+          <li>A contamination estimate from random lines of sight, as MCMF's $f_{\rm cont}$</li>
+          <li>Push past $z \approx 0.9$ with WISE</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+<div id="nav-hint">&larr; &rarr; to move</div>
+
+<script>
+const slides = Array.from(document.querySelectorAll('.slide'));
+let current = 0;
+
+slides.forEach((s, i) => {
+  const f = document.createElement('div');
+  f.className = 'footer';
+  f.innerHTML = '<span>SZ meeting &middot; 8 Dec 2026</span><span>' + (i + 1) + ' / ' + slides.length + '</span>';
+  s.appendChild(f);
+});
+
+function fit() {
+  const k = Math.min(window.innerWidth / 1600, window.innerHeight / 900) * 0.98;
+  document.getElementById('deck').style.transform = 'translate(-50%, -50%) scale(' + k + ')';
+}
+
+function show(i) {
+  current = Math.max(0, Math.min(slides.length - 1, i));
+  slides.forEach((s, j) => s.classList.toggle('active', j === current));
+  history.replaceState(null, '', '#' + (current + 1));
+}
+
+document.addEventListener('keydown', e => {
+  if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { show(current + 1); e.preventDefault(); }
+  if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { show(current - 1); e.preventDefault(); }
+  if (e.key === 'Home') show(0);
+  if (e.key === 'End') show(slides.length - 1);
+});
+document.addEventListener('click', e => {
+  if (e.clientX > window.innerWidth / 2) show(current + 1); else show(current - 1);
+});
+let touchX = null;
+document.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; });
+document.addEventListener('touchend', e => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  if (Math.abs(dx) > 40) show(current + (dx < 0 ? 1 : -1));
+  touchX = null;
+});
+window.addEventListener('resize', fit);
+
+const INK = '#22283a', PEN = '#2457b8', RED = '#c4372b', TEAL = '#0e3b43';
+const HAND = '"Caveat", cursive';
+
+function overlay(el, pad) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const w = el.offsetWidth, h = el.offsetHeight;
+  svg.setAttribute('class', 'sk-svg');
+  svg.setAttribute('width', w + 2 * pad);
+  svg.setAttribute('height', h + 2 * pad);
+  svg.style.left = -pad + 'px';
+  svg.style.top = -pad + 'px';
+  el.appendChild(svg);
+  return [svg, w, h];
+}
+
+function arrow(rc, svg, x1, y1, x2, y2, opts) {
+  const o = Object.assign({ stroke: INK, strokeWidth: 2, roughness: 1.2 }, opts);
+  svg.appendChild(rc.line(x1, y1, x2, y2, o));
+  const a = Math.atan2(y2 - y1, x2 - x1), L = 16, s = 0.45;
+  svg.appendChild(rc.line(x2, y2, x2 - L * Math.cos(a - s), y2 - L * Math.sin(a - s), o));
+  svg.appendChild(rc.line(x2, y2, x2 - L * Math.cos(a + s), y2 - L * Math.sin(a + s), o));
+}
+
+function text(svg, x, y, str, size, colour, anchor) {
+  const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  t.setAttribute('x', x);
+  t.setAttribute('y', y);
+  t.setAttribute('font-family', HAND);
+  t.setAttribute('font-size', size || 30);
+  t.setAttribute('fill', colour || INK);
+  t.setAttribute('text-anchor', anchor || 'middle');
+  t.setAttribute('dominant-baseline', 'central');
+  t.innerHTML = str;
+  svg.appendChild(t);
+}
+
+function sketchElements() {
+  let seed = 1;
+  document.querySelectorAll('[data-sk]').forEach(el => {
+    const type = el.dataset.sk;
+    seed += 7;
+    if (type === 'box') {
+      const [svg, w, h] = overlay(el, 8);
+      const rc = rough.svg(svg);
+      svg.appendChild(rc.rectangle(8, 8, w, h, { stroke: TEAL, strokeWidth: 2, roughness: 1.4, bowing: 1.5, seed }));
+    } else if (type === 'ul') {
+      const [svg, w, h] = overlay(el, 8);
+      const rc = rough.svg(svg);
+      svg.appendChild(rc.line(4, h + 6, w + 10, h + 9, { stroke: RED, strokeWidth: 3, roughness: 1.6, bowing: 2, seed }));
+    } else if (type === 'hl') {
+      const [svg, w, h] = overlay(el, 4);
+      const rc = rough.svg(svg);
+      svg.appendChild(rc.rectangle(2, 8, w + 4, h - 4, { stroke: 'none', fill: 'rgba(255,214,0,0.6)', fillStyle: 'zigzag', hachureGap: 4, fillWeight: 5, roughness: 1.5, seed }));
+    } else if (type === 'circle') {
+      const [svg, w, h] = overlay(el, 30);
+      const rc = rough.svg(svg);
+      svg.appendChild(rc.ellipse(30 + w / 2, 30 + h / 2, w + 40, h + 26, { stroke: RED, strokeWidth: 2.5, roughness: 1.8, seed }));
+    } else if (type === 'arrow') {
+      const [svg, w, h] = overlay(el, 0);
+      const rc = rough.svg(svg);
+      arrow(rc, svg, 8, h / 2, w - 6, h / 2, { stroke: RED, strokeWidth: 2.5, seed });
+    }
+  });
+}
+
+function titleSketch() {
+  const svg = document.getElementById('title-sketch');
+  const rc = rough.svg(svg);
+  const o = { stroke: INK, strokeWidth: 2, roughness: 1.3 };
+  arrow(rc, svg, 60, 380, 590, 380, o);
+  arrow(rc, svg, 60, 380, 60, 40, o);
+  text(svg, 575, 415, 'z', 40);
+  text(svg, 30, 60, '&#955;', 40);
+  const pts = [];
+  for (let i = 0; i <= 60; i++) {
+    const z = i / 60;
+    const x = 70 + 500 * z;
+    const peak = 290 * Math.exp(-Math.pow((z - 0.42) / 0.07, 2) * (z < 0.42 ? 1 : 0.45));
+    const bump = 70 * Math.exp(-Math.pow((z - 0.8) / 0.05, 2));
+    pts.push([x, 370 - peak - bump - 8 * Math.sin(17 * z)]);
+  }
+  svg.appendChild(rc.curve(pts, { stroke: PEN, strokeWidth: 3.5, roughness: 1 }));
+  svg.appendChild(rc.line(255, 385, 255, 70, { stroke: RED, strokeWidth: 2, strokeLineDash: [10, 8], roughness: 1 }));
+  text(svg, 255, 50, 'z<tspan font-size="22" dy="6">cl</tspan>', 34, RED);
+  text(svg, 470, 175, 'another structure', 28, INK);
+  arrow(rc, svg, 470, 195, 470, 265, { stroke: INK, strokeWidth: 1.6 });
+  text(svg, 340, 450, '&#955;(z) along one line of sight', 30, TEAL);
+}
+
+function peakSketch() {
+  const svg = document.getElementById('peak-sketch');
+  const rc = rough.svg(svg);
+  const o = { stroke: INK, strokeWidth: 2, roughness: 1.3 };
+  arrow(rc, svg, 50, 360, 540, 360, o);
+  arrow(rc, svg, 50, 360, 50, 30, o);
+  text(svg, 525, 392, 'trial z', 30);
+  text(svg, 30, 50, '&#955;', 36);
+  const pts = [];
+  for (let i = 0; i <= 50; i++) {
+    const z = i / 50;
+    const x = 60 + 460 * z;
+    const g = Math.exp(-Math.pow((z - 0.5) / 0.08, 2) * (z < 0.5 ? 1.6 : 0.4));
+    pts.push([x, 350 - 260 * g - 30 * z]);
+  }
+  svg.appendChild(rc.curve(pts, { stroke: PEN, strokeWidth: 3.5, roughness: 0.9 }));
+  svg.appendChild(rc.line(260, 365, 260, 60, { stroke: RED, strokeWidth: 2, strokeLineDash: [10, 8], roughness: 1 }));
+  svg.appendChild(rc.line(290, 365, 290, 60, { stroke: PEN, strokeWidth: 2, strokeLineDash: [4, 6], roughness: 1 }));
+  text(svg, 228, 45, 'z<tspan font-size="20" dy="6">cl</tspan>', 32, RED);
+  text(svg, 320, 45, 'peak', 30, PEN);
+  text(svg, 380, 210, 'aperture, magnitude', 26, INK, 'start');
+  text(svg, 380, 240, 'window and RS width', 26, INK, 'start');
+  text(svg, 380, 270, 'all grow with trial z', 26, INK, 'start');
+  text(svg, 280, 420, 'skewed, and shifted high', 32, RED);
+}
+
+function pgm() {
+  const svg = document.getElementById('pgm');
+  const rc = rough.svg(svg);
+  const X = x => 50 + x * 58, Y = y => 50 - y * 88;
+  const r = 30;
+  const nodes = {
+    z: [1.2, 0, 'z<tspan font-size="20" dy="6">cl</tspan>', 'latent'],
+    M: [2.8, 0, 'M<tspan font-size="18" dy="6">500</tspan>', 'latent'],
+    c: [4.4, 0, 'c', 'latent'],
+    psi: [6.0, 0, '&#968;', 'latent'],
+    A: [7.6, 0, 'A', 'latent'],
+    f: [9.2, 0, 'f<tspan font-size="18" dy="6">red</tspan>', 'latent'],
+    x: [4.0, -2.8, 'x<tspan font-size="20" dy="6">i</tspan>', 'obs'],
+    k: [6.6, -2.8, 'k<tspan font-size="20" dy="6">i</tspan>', 'latent'],
+    rs: [1.0, -2.8, '&#956;, &#963;', 'fixed'],
+    nb: [9.2, -2.8, 'n<tspan font-size="20" dy="6">b</tspan>', 'fixed'],
+    b: [4.0, -5.2, 'b', 'fixed'],
+    ann: [9.2, -5.2, 'x<tspan font-size="18" dy="6">j</tspan>', 'obs']
+  };
+  svg.appendChild(rc.rectangle(X(2.9), Y(-1.95), X(7.7) - X(2.9), Y(-3.85) - Y(-1.95), { stroke: '#8a8f9c', strokeWidth: 1.6, roughness: 1.5 }));
+  text(svg, X(7.6) - 6, Y(-3.85) - 18, 'galaxies i in the aperture', 22, '#6c7080', 'end');
+  svg.appendChild(rc.rectangle(X(8.3), Y(-4.4), X(10.1) - X(8.3), Y(-6.0) - Y(-4.4), { stroke: '#8a8f9c', strokeWidth: 1.6, roughness: 1.5 }));
+  text(svg, X(9.2), Y(-6.0) + 22, 'annulus', 22, '#6c7080');
+  const edge = (a, b) => {
+    const [x1, y1] = [X(nodes[a][0]), Y(nodes[a][1])];
+    const [x2, y2] = [X(nodes[b][0]), Y(nodes[b][1])];
+    const d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d;
+    arrow(rc, svg, x1 + ux * (r + 2), y1 + uy * (r + 2), x2 - ux * (r + 4), y2 - uy * (r + 4), { stroke: INK, strokeWidth: 1.8, roughness: 1 });
+  };
+  ['z', 'M', 'c', 'psi'].forEach(n => edge(n, 'x'));
+  ['A', 'f', 'nb'].forEach(n => edge(n, 'k'));
+  ['k', 'rs', 'b'].forEach(n => edge(n, 'x'));
+  edge('ann', 'nb');
+  edge('ann', 'b');
+  Object.values(nodes).forEach(([x, y, label, kind]) => {
+    const cx = X(x), cy = Y(y);
+    if (kind === 'fixed') {
+      svg.appendChild(rc.rectangle(cx - 34, cy - 26, 68, 52, { stroke: TEAL, strokeWidth: 2, roughness: 1.2, fill: '#fbf8f1', fillStyle: 'solid' }));
+    } else {
+      const opts = { stroke: TEAL, strokeWidth: 2.2, roughness: 1.3, fill: '#fbf8f1', fillStyle: 'solid' };
+      if (kind === 'obs') Object.assign(opts, { fill: 'rgba(14,59,67,0.28)', fillStyle: 'hachure', hachureGap: 6 });
+      svg.appendChild(rc.circle(cx, cy, 2 * r + 6, opts));
+    }
+    text(svg, cx, cy, label, kind === 'fixed' && label.length > 6 ? 24 : 32);
+  });
+  text(svg, X(5.2), Y(0) - 40, 'shaded: observed, square: fixed', 22, '#6c7080');
+}
+
+function start() {
+  if (window.renderMathInElement) {
+    renderMathInElement(document.body, {
+      delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }],
+      throwOnError: false
+    });
+  }
+  fit();
+  const n = parseInt(location.hash.slice(1), 10);
+  show(isNaN(n) ? 0 : n - 1);
+  if (window.rough) {
+    sketchElements();
+    titleSketch();
+    peakSketch();
+    pgm();
+  }
+}
+
+window.addEventListener('load', () => {
+  const imgs = Array.from(document.images).map(im => im.complete ? null : new Promise(r => { im.onload = im.onerror = r; }));
+  Promise.all([document.fonts.ready, ...imgs]).then(start);
+});
+</script>
+</body>
+</html>
