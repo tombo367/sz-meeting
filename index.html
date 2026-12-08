@@ -48,7 +48,7 @@ body {
   box-shadow: 0 10px 40px rgba(0,0,0,.18);
   opacity: 0;
   pointer-events: none;
-  transition: opacity .3s ease;
+  transition: opacity .15s ease;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -998,21 +998,24 @@ function drawIn(svg, start, total) {
     const delay = start + total * i / Math.max(shapes.length, 1);
     const stroke = sh.getAttribute('stroke');
     if (sh.tagName !== 'path' || !stroke || stroke === 'none' || sh.getAttribute('stroke-dasharray')) {
-      sh.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay, fill: 'backwards' });
+      sh.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, delay, fill: 'backwards' });
       return;
     }
     const len = sh.getTotalLength();
     if (len < 1) return;
     sh.style.strokeDasharray = len;
     sh.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }],
-      { duration: Math.min(650, 150 + len * 1.5), delay, easing: 'ease-out', fill: 'backwards' });
+      { duration: Math.min(300, 80 + len * 0.6), delay, easing: 'ease-out', fill: 'backwards' });
   });
 }
 
 function animateSlide(slide) {
   if (STILL || !slide.animate) return;
-  slides.forEach(s => s.getAnimations({ subtree: true }).forEach(a => a.cancel()));
-  slide.querySelectorAll('svg[data-animate]').forEach(svg => drawIn(svg, 300, 1600));
+  slides.forEach(s => s.getAnimations({ subtree: true }).forEach(a => a.finish()));
+  slide.querySelectorAll('svg[data-animate]:not([data-done])').forEach(svg => {
+    svg.setAttribute('data-done', '');
+    drawIn(svg, 100, 550);
+  });
 }
 
 if (window.renderMathInElement) {
