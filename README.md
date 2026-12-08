@@ -4,4 +4,4 @@ Hand-drawn style HTML slides on the optical confirmation of ACT DR5 SZ clusters 
 
 View online: https://tombo367.github.io/sz-meeting/
 
-Arrow keys, space or a click on either half of the screen move between slides. `#n` in the URL jumps to slide n.
+Arrow keys, space, a swipe or a click on either half of the screen move between slides. `#n` in the URL jumps to slide n.
