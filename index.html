@@ -552,6 +552,7 @@ function show(i) {
   current = Math.max(0, Math.min(slides.length - 1, i));
   slides.forEach((s, j) => s.classList.toggle('active', j === current));
   history.replaceState(null, '', '#' + (current + 1));
+  queueAnimation();
 }
 
 document.addEventListener('keydown', e => {
@@ -977,6 +978,64 @@ function drawAll() {
     if (!svg) return;
     svg.innerHTML = '';
     draw(svg, rough.svg(svg));
+  });
+  queueAnimation();
+}
+
+const STILL = location.search.includes('static') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const BUILD = 'li, p, .fig, .cap, .eq, .node, .card, table, svg[id], svg.arrow';
+let animTimer = null;
+
+function queueAnimation() {
+  clearTimeout(animTimer);
+  animTimer = setTimeout(() => {
+    try { animateSlide(slides[current]); } catch (e) { console.error(e); }
+  }, 40);
+}
+
+function fadeIn(el, delay, rise) {
+  el.animate(
+    [{ opacity: 0, transform: 'translateY(' + (rise || 0) + 'px)' }, { opacity: 1, transform: 'none' }],
+    { duration: 420, delay, easing: 'ease-out', fill: 'backwards' }
+  );
+}
+
+function drawIn(svg, start, total) {
+  const shapes = Array.from(svg.querySelectorAll('path, circle, text'));
+  shapes.forEach((sh, i) => {
+    const delay = start + total * i / Math.max(shapes.length, 1);
+    const stroke = sh.getAttribute('stroke');
+    if (sh.tagName !== 'path' || !stroke || stroke === 'none' || sh.getAttribute('stroke-dasharray')) {
+      sh.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay, fill: 'backwards' });
+      return;
+    }
+    const len = sh.getTotalLength();
+    if (len < 1) return;
+    sh.style.strokeDasharray = len;
+    sh.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }],
+      { duration: Math.min(650, 150 + len * 1.5), delay, easing: 'ease-out', fill: 'backwards' });
+  });
+}
+
+function animateSlide(slide) {
+  if (STILL || !slide.animate) return;
+  slides.forEach(s => s.getAnimations({ subtree: true }).forEach(a => a.cancel()));
+  const h2 = slide.querySelector('h2');
+  if (h2) h2.querySelectorAll('.sk-svg').forEach(o => drawIn(o, 100, 350));
+  const all = Array.from(slide.querySelectorAll(BUILD)).filter(el => !el.closest('.footer') && !el.classList.contains('sk-svg'));
+  const items = all.filter(el => !all.some(other => other !== el && other.contains(el)));
+  let t = h2 ? 350 : 150;
+  items.forEach(el => {
+    if (el.tagName === 'svg') {
+      const total = el.classList.contains('arrow') ? 250 : 1300;
+      drawIn(el, t, total);
+      t += el.classList.contains('arrow') ? 150 : 500;
+      return;
+    }
+    fadeIn(el, t, 14);
+    el.querySelectorAll('.sk-svg').forEach(o => drawIn(o, t + 300, 400));
+    el.querySelectorAll('svg.arrow').forEach(a => drawIn(a, t + 200, 250));
+    t += 140;
   });
 }
 
