@@ -208,7 +208,7 @@ table td { padding: 6px 16px; }
   <div class="body col" style="gap: 8px;">
     <div class="row" style="gap: 50px;">
       <svg id="cmd" width="520" height="400"></svg>
-      <svg id="break4000" width="660" height="400"></svg>
+      <svg id="break4000" data-animate width="660" height="400"></svg>
     </div>
     <div class="row" style="gap: 50px; align-items: flex-start;">
       <p class="small" style="width: 520px;">Cluster cores are full of old, passive galaxies, which form a tight, slightly tilted sequence in colour that stands out above the background galaxies.</p>
@@ -222,7 +222,7 @@ table td { padding: 6px 16px; }
   <div class="section">Background</div>
   <h2 data-sk="ul">Two ways to confirm a candidate</h2>
   <div class="body col" style="gap: 10px;">
-    <svg id="two-ways" width="1380" height="400" style="align-self: center;"></svg>
+    <svg id="two-ways" data-animate width="1380" height="400" style="align-self: center;"></svg>
     <div class="row" style="gap: 80px; align-items: flex-start;">
       <p class="small" style="width: 620px;">redMaPPer, AMICO: blind optical catalogues matched to the SZ positions. Clean, but faint or high-z systems below the blind threshold are missed.</p>
       <p class="small" style="width: 620px;">MCMF, zCluster: measure the galaxies along each SZ line of sight. Every candidate gets an answer, but searching in $z$ has a look-elsewhere cost.</p>
@@ -339,7 +339,7 @@ table td { padding: 6px 16px; }
       <div class="eq" style="margin: 0;">$$\boldsymbol\lambda \sim \mathcal{N}\big(D\,\mathbf{R}(z_{\rm cl}),\, \mathsf{C}\big)$$</div>
       <p class="small">a template fit with a calculated template and the right covariance.</p>
     </div>
-    <svg id="peak-sketch" width="600" height="500" style="flex: none;"></svg>
+    <svg id="peak-sketch" data-animate width="600" height="500" style="flex: none;"></svg>
   </div>
 </section>
 
@@ -371,7 +371,7 @@ table td { padding: 6px 16px; }
       </div>
     </div>
     <div class="row" style="gap: 40px; align-items: center;">
-      <svg id="gal-like" width="840" height="330"></svg>
+      <svg id="gal-like" data-animate width="840" height="330"></svg>
       <ul class="small" style="width: 520px;">
         <li>Each galaxy is a draw from members plus field, in position and colour together</li>
         <li>Its slope at $A = 0$ is the $s/b$ filter, so the matched filter is the <span data-sk="hl">zero-signal limit</span></li>
@@ -983,7 +983,6 @@ function drawAll() {
 }
 
 const STILL = location.search.includes('static') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BUILD = 'li, p, .fig, .cap, .eq, .node, .card, table, svg[id], svg.arrow';
 let animTimer = null;
 
 function queueAnimation() {
@@ -991,13 +990,6 @@ function queueAnimation() {
   animTimer = setTimeout(() => {
     try { animateSlide(slides[current]); } catch (e) { console.error(e); }
   }, 40);
-}
-
-function fadeIn(el, delay, rise) {
-  el.animate(
-    [{ opacity: 0, transform: 'translateY(' + (rise || 0) + 'px)' }, { opacity: 1, transform: 'none' }],
-    { duration: 420, delay, easing: 'ease-out', fill: 'backwards' }
-  );
 }
 
 function drawIn(svg, start, total) {
@@ -1020,23 +1012,7 @@ function drawIn(svg, start, total) {
 function animateSlide(slide) {
   if (STILL || !slide.animate) return;
   slides.forEach(s => s.getAnimations({ subtree: true }).forEach(a => a.cancel()));
-  const h2 = slide.querySelector('h2');
-  if (h2) h2.querySelectorAll('.sk-svg').forEach(o => drawIn(o, 100, 350));
-  const all = Array.from(slide.querySelectorAll(BUILD)).filter(el => !el.closest('.footer') && !el.classList.contains('sk-svg'));
-  const items = all.filter(el => !all.some(other => other !== el && other.contains(el)));
-  let t = h2 ? 350 : 150;
-  items.forEach(el => {
-    if (el.tagName === 'svg') {
-      const total = el.classList.contains('arrow') ? 250 : 1300;
-      drawIn(el, t, total);
-      t += el.classList.contains('arrow') ? 150 : 500;
-      return;
-    }
-    fadeIn(el, t, 14);
-    el.querySelectorAll('.sk-svg').forEach(o => drawIn(o, t + 300, 400));
-    el.querySelectorAll('svg.arrow').forEach(a => drawIn(a, t + 200, 250));
-    t += 140;
-  });
+  slide.querySelectorAll('svg[data-animate]').forEach(svg => drawIn(svg, 300, 1600));
 }
 
 if (window.renderMathInElement) {
