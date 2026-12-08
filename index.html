@@ -211,7 +211,7 @@ table td { padding: 6px 16px; }
       <svg id="break4000" width="660" height="400"></svg>
     </div>
     <div class="row" style="gap: 50px; align-items: flex-start;">
-      <p class="small" style="width: 520px;">Cluster cores are full of old, passive galaxies, which form a tight, slightly tilted sequence in colour.</p>
+      <p class="small" style="width: 520px;">Cluster cores are full of old, passive galaxies, which form a tight, slightly tilted sequence in colour that stands out above the background galaxies.</p>
       <p class="small" style="width: 660px;">Their spectra drop sharply at 4000&nbsp;&Aring;. With redshift the break moves through $g \to r \to z \to W1$, so the colours give $z$; beyond $z \approx 1$&ndash;1.5 it leaves the optical bands.</p>
     </div>
   </div>
@@ -641,6 +641,9 @@ function text(svg, x, y, str, size, colour, anchor) {
   t.setAttribute('fill', colour || INK);
   t.setAttribute('text-anchor', anchor || 'middle');
   t.setAttribute('dominant-baseline', 'central');
+  t.setAttribute('stroke', '#fbf8f1');
+  t.setAttribute('stroke-width', 5);
+  t.setAttribute('paint-order', 'stroke');
   t.innerHTML = str;
   svg.appendChild(t);
 }
@@ -749,6 +752,10 @@ sketches['mass-limit'] = (svg, rc) => {
 sketches['cmd'] = (svg, rc) => {
   axes(rc, svg, 60, 350, 500, 20, 131);
   const rnd = random(7);
+  for (let n = 0; n < 170; n++) {
+    const x = 80 + 410 * Math.pow(rnd(), 0.55), y = 55 + 280 * rnd();
+    dot(svg, x, y, 2.6, 'rgba(110,116,130,0.55)');
+  }
   for (let n = 0; n < 90; n++) {
     const x = 160 + 250 * Math.sqrt(rnd()), y = 275 + 35 * gauss(rnd);
     dot(svg, x + 30 * gauss(rnd), y, 3.2, 'rgba(36,87,184,0.8)');
@@ -760,6 +767,8 @@ sketches['cmd'] = (svg, rc) => {
   svg.appendChild(rc.line(90, 108, 480, 152, { stroke: RED, strokeWidth: 2.5, roughness: 1, seed: 132 }));
   text(svg, 100, 70, 'red sequence', 30, RED, 'start');
   text(svg, 120, 320, 'blue cloud', 30, PEN, 'start');
+  text(svg, 500, 30, 'background galaxies', 26, GREY, 'end');
+  dot(svg, 300, 30, 4, 'rgba(110,116,130,0.8)');
   text(svg, 490, 382, 'magnitude (fainter &#8594;)', 26, INK, 'end');
   text(svg, 72, 22, 'colour', 26, INK, 'start');
 };
